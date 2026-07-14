@@ -14,7 +14,23 @@ npm start       # http://localhost:3100
 
 - 체험 계정(호스트): **galmaerer / galmaerer**
 - 첫 실행 시 예시 취미 6종(운동·그림·독서·동물 지식·만들기·요리)이 자동으로 생성됩니다.
-- 데이터는 `data.json` 파일에 저장됩니다. (삭제하면 예시 데이터가 다시 시드됩니다.)
+- 로컬에서는 데이터가 `data.json` 파일에 저장됩니다. (삭제하면 예시 데이터가 다시 시드됩니다.)
+
+## Vercel 배포 (온라인 공개)
+
+Vercel은 서버리스라 파일 저장이 불가능하므로, 클라우드 저장소 **Upstash Redis(무료)**를 연결합니다. 로컬은 파일, 배포는 Redis를 자동으로 사용합니다.
+
+1. **Vercel에 GitHub 저장소 임포트**
+   [vercel.com](https://vercel.com) 로그인 → **Add New… → Project** → `soave424/galmaerer` 선택 → Framework Preset은 **Other** → Deploy
+2. **Upstash Redis 연결 (데이터 저장소)**
+   프로젝트 → **Storage** 탭 → **Create Database → Upstash for Redis** 생성 → 이 프로젝트에 **Connect**
+   (환경변수 `KV_REST_API_URL` / `KV_REST_API_TOKEN` 또는 `UPSTASH_REDIS_REST_URL` / `_TOKEN` 이 자동 주입됩니다.)
+3. **재배포**
+   Deployments → 최신 배포 **Redeploy** (환경변수가 반영되도록)
+
+배포된 주소로 접속하면 됩니다. 저장소 연결 없이 배포하면 회원가입·인증 데이터가 저장되지 않으니 2단계는 필수입니다.
+
+> 환경변수 이름은 `KV_REST_API_URL`·`KV_REST_API_TOKEN`(또는 `UPSTASH_REDIS_REST_URL`·`UPSTASH_REDIS_REST_TOKEN`) 중 무엇이든 인식합니다.
 
 ## 주요 기능
 
@@ -39,21 +55,26 @@ npm start       # http://localhost:3100
 ## 기술 구성
 
 - **백엔드**: Node.js + Express (네이티브 컴파일 의존성 없음)
-- **저장소**: `data.json` 파일 기반 초경량 DB (`db.js`)
+- **저장소**: 로컬은 `data.json` 파일, 배포(Vercel)는 Upstash Redis — `store.js`가 자동 전환
 - **인증**: bcryptjs 비밀번호 해시 + 쿠키 세션
 - **프론트엔드**: 순수 JS SPA (해시 라우터), 빌드 도구 불필요
+- **배포**: Vercel 서버리스 (`api/index.js` 진입점, `vercel.json` 라우팅)
 
 ## 파일 구조
 
 ```
 galmaerer/
-├── server.js        # Express API + 정적 서빙
-├── db.js            # 파일 기반 DB
-├── seed.js          # 예시 취미 시드
+├── app.js           # Express 앱(모든 API 라우트) — 재사용 모듈
+├── server.js        # 로컬 실행 진입점 (app.listen)
+├── api/index.js     # Vercel 서버리스 진입점 (app 내보내기)
+├── store.js         # 저장소 추상화 (파일 ↔ Redis 자동 전환)
+├── db.js            # 인메모리 상태 + 요청별 로드/저장
+├── seed.js          # 예시 취미 시드 (applySeed)
 ├── moderation.js    # 악플 방지 (금칙어 + 레이트리밋)
+├── vercel.json      # Vercel 빌드·라우팅 설정
 ├── public/
 │   ├── index.html
 │   ├── styles.css
 │   └── app.js       # SPA 전체 로직
-└── data.json        # 런타임 데이터 (git 제외)
+└── data.json        # 로컬 런타임 데이터 (git 제외)
 ```

@@ -1,8 +1,8 @@
-// 첫 실행 시 예시 취미 페이지를 채워 넣어 화면이 비어 보이지 않게 한다.
+// 저장소가 비어 있을 때 예시 취미 페이지를 채워 넣는다.
+// db(인메모리 상태)를 인자로 받아 채우기만 하고, 저장은 호출자가 담당한다.
 import bcrypt from 'bcryptjs';
-import { db } from './db.js';
 
-export function seedIfEmpty() {
+export function applySeed(db) {
   const d = db.data;
   if (d.hobbies.length > 0) return;
 
@@ -120,7 +120,4 @@ export function seedIfEmpty() {
       d.questions.push({ id: db.id(), hobbyId: hobby.id, authorId: host.id, question: q.question, options: q.options, correctIndex: q.correctIndex, source: 'host' });
     }
   }
-
-  db.save(true);
-  console.log('  🌱 예시 취미 페이지를 심었어요 (호스트 계정: galmaerer / galmaerer)');
 }
